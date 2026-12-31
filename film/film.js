@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import RAPIER from './vendor/rapier.mjs';
 import {MSG} from './messages.js';
-import {Objets} from './objets.js?v=12';
+import {Objets} from './objets.js?v=21';
 import {Son} from './son.js?v=11';
 
 const $=i=>document.getElementById(i),B=document.body,V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -323,7 +323,7 @@ globalThis.rapierWasm=async()=>{const lire=async n=>{const r=await fetch(ici('ve
 let finSuite;const suite=new Promise(r=>finSuite=r);
 const redire=async(f,n=3)=>{try{return await f()}catch(e){if(n<=1)throw e;await new Promise(r=>setTimeout(r,900));return redire(f,n-1)}};
 async function charger2(){const m=R.init().then(()=>{creerMonde();moteur=true;if(attendu)demarrer()});Son.charger();
-  await m;suiteOK=true;await Promise.allSettled([matinDe(format),monterChat('dort'),redire(()=>formes('objets.glb')).then(o=>{ob=new Objets(scene,o,PT,DOUX)})]);
+  await m;suiteOK=true;await Promise.allSettled([matinDe(format),monterChat('dort'),redire(()=>formes('objets.glb')).then(o=>{ob=new Objets(scene,o,PT,DOUX,rendu)})]);
   await rendu.compileAsync(scene,cam);finSuite()}
 
 (async()=>{

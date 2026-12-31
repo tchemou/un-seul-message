@@ -1,20 +1,21 @@
 /* Les objets des trois décisions : ils sortent du téléphone, attendent, puis réagissent au choix. */
 import * as THREE from 'three';
+import {matieres,poserUV} from './matieres.js?v=21';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),b01=v=>Math.max(0,Math.min(1,v)),lisse=u=>{u=b01(u);return u*u*(3-2*u)},ressort=u=>u<=0?0:u>=1?1:1-Math.pow(2,-9*u)*Math.cos(u*13);
 const COUL={bleu:0x2349ff,bleuclair:0x6b88ff,creme:0xfaf6ea,encre:0x14171f,roux:0xe8893f,gris:0xc4bca8};
 export class Objets{
-  constructor(scene,G,depart,calme){this.scene=scene;this.dep=depart;this.calme=calme;this.i=-1;this.p={};this.g=[0,1,2].map(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);return g});
-    const mat={};for(const c in COUL)mat[c]=new THREE.MeshStandardMaterial({color:COUL[c],roughness:.38,side:THREE.DoubleSide,emissive:COUL[c],emissiveIntensity:c==='bleu'?.42:c==='roux'?.16:c==='creme'?.1:.06});
-    for(const n in G){const[o,q,c]=n.split('-'),m=new THREE.Mesh(G[n],mat[c]);m.castShadow=m.receiveShadow=true;this.p[o+'-'+q]=m}
+  constructor(scene,G,depart,calme,rendu){this.scene=scene;this.dep=depart;this.calme=calme;this.i=-1;this.p={};this.g=[0,1,2].map(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);return g});
+    const mat=matieres(rendu);
+    for(const n in G){const[o,q,c]=n.split('-');poserUV(G[n],!!mat[c].map&&c!=='papierrayures');const m=new THREE.Mesh(G[n],mat[c]);m.castShadow=m.receiveShadow=true;this.p[o+'-'+q]=m}
     const P=this.p,dans=(g,...L)=>L.forEach(n=>g.add(P[n]));
-    this.rabat=new THREE.Group();this.rabat.position.set(0,.6,.09);this.rabat.add(P['devis-rabat']);this.feuille=new THREE.Group();dans(this.feuille,'devis-feuille','devis-lignes','devis-total');
-    dans(this.g[0],'devis-dos','devis-poche','devis-sceau');this.g[0].add(this.rabat,this.feuille);
-    this.valise=new THREE.Group();dans(this.valise,'conges-valise','conges-nervures','conges-metal');this.cal=new THREE.Group();dans(this.cal,'calendrier-page','calendrier-tete','calendrier-anneaux','calendrier-jours');
+    this.rabat=new THREE.Group();this.rabat.position.set(0,.6,.09);this.rabat.add(P['devis-rabat']);this.feuille=new THREE.Group();dans(this.feuille,'devis-feuille');
+    dans(this.g[0],'devis-dos','devis-doublure','devis-cotes','devis-poche','devis-sceau');this.g[0].add(this.rabat,this.feuille);
+    this.valise=new THREE.Group();dans(this.valise,...Object.keys(P).filter(n=>n.startsWith('conges-')));this.cal=new THREE.Group();dans(this.cal,...Object.keys(P).filter(n=>/^calendrier-(?!j\d)/.test(n)));
     this.jours=[0,1,2,3,4].map(i=>{const m=P['calendrier-j'+i];m.position.set(-.48+.24*i,-.01,.06);this.cal.add(m);return m});this.g[1].add(this.valise,this.cal);
-    dans(this.g[2],'machine-grand','machine-petit','machine-axe1','machine-axe2','machine-cle');const a=Math.PI/6,D=1.25,x0=-.42,y0=-.28;this.a0=7.5*Math.PI/180;
+    P['machine-grand'].add(P['machine-moyeu'],P['machine-boulons']);P['machine-petit'].add(P['machine-bague']);P['machine-cle'].add(P['machine-manche']);dans(this.g[2],'machine-grand','machine-petit','machine-axe1','machine-axe2','machine-cle');const a=Math.PI/6,D=1.25,x0=-.42,y0=-.28;this.a0=7.5*Math.PI/180;
     P['machine-grand'].position.set(x0,y0,0);P['machine-axe1'].position.set(x0,y0,0);for(const n of['machine-petit','machine-axe2'])P[n].position.set(x0+D*Math.cos(a),y0+D*Math.sin(a),0);
     /* confettis */
-    const N=this.N=130,geo=new THREE.PlaneGeometry(.15,.085);this.conf=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.6,side:THREE.DoubleSide}),N);this.conf.frustumCulled=false;this.conf.visible=false;const cs=[COUL.bleu,COUL.bleuclair,COUL.creme,COUL.roux];
+    const N=this.N=130,geo=new THREE.PlaneGeometry(.15,.085);this.conf=new THREE.InstancedMesh(geo,mat.confetti,N);this.conf.frustumCulled=false;this.conf.visible=false;const cs=[COUL.bleu,COUL.bleuclair,COUL.creme,COUL.roux];
     this.grains=[...Array(N)].map((_,k)=>{this.conf.setColorAt(k,new THREE.Color(cs[k%4]));return{p:V(0,0,0),v:V(0,0,0),r:Math.random()*6,w:4+Math.random()*7,q:new THREE.Vector3().randomDirection()}});scene.add(this.conf);this.tc=-1;this.vh=V(0,0,0);this.A=V(0,0,0);this.pos=V(0,0,0);this.fen=V(.2,8.9,-12);this.loin=V(-3,17,-56)}
   vider(){this.i=-1;this.g.forEach(g=>g.visible=false);this.tc=-1;this.conf.visible=false}
   entrer(i){this.g.forEach((g,k)=>g.visible=k===i);this.i=i;this.t=0;this.ch=-1;this.sens=0;this.rot=0;this.vit=0}
@@ -31,7 +32,7 @@ export class Objets{
     this.pos.lerpVectors(this.dep,this.vh,Math.min(1.06,e));this.pos.y+=Math.sin(b01(t/.7)*Math.PI)*.5+Math.sin(T*1.6)*.05;let ech=this.ech*Math.max(.02,e),ry=-.22+Math.sin(T*.9)*.16,rx=.06,rz=Math.sin(T*1.1)*.03;if(!this.calme)ry+=(1-lisse(t/1))*-6.283;
     /* gestes propres à chaque objet */
     let part=0,fen=this.ch===0&&this.i<2;
-    if(this.i===0){const clos=this.ch===0?lisse(c/.35):0;this.feuille.position.y=(.05+.72*ressort((t-.45)/.8))*(1-clos)-.02*clos;this.rabat.rotation.x=Math.PI*(this.ch===0?lisse((c-.25)/.35):0);this.feuille.scale.set(1-.04*clos,1-.3*clos,1);P['devis-sceau'].scale.setScalar(Math.max(.001,this.ch===0?ressort((c-.55)/.45):0));P['devis-sceau'].position.z=.07;part=this.ch<0?0:this.ch===0?(c-.95)/1:(c-.25)/.8}
+    if(this.i===0){const clos=this.ch===0?lisse(c/.35):0;this.feuille.position.y=(.05+.72*ressort((t-.45)/.8))*(1-clos)-.02*clos;const pli=this.ch===0?lisse((c-.25)/.35):0;this.rabat.rotation.x=Math.PI*pli;this.rabat.position.z=.09*pli;this.feuille.visible=P['devis-doublure'].visible=pli<.95;this.feuille.scale.set(1-.04*clos,1-.3*clos,1);P['devis-sceau'].scale.setScalar(Math.max(.001,this.ch===0?ressort((c-.55)/.45):0));P['devis-sceau'].position.z=.07;part=this.ch<0?0:this.ch===0?(c-.95)/1:(c-.25)/.8}
     if(this.i===1){this.valise.position.set(-.55,-.1,.2);this.valise.scale.setScalar(.92);this.cal.position.set(.62,.12,-.1);this.cal.rotation.y=-.12;this.jours.forEach((m,k)=>m.scale.setScalar(Math.max(.001,ressort((t-.9-k*.16)/.5))));part=this.ch<0?0:(c-.25)/1;if(this.ch===0){const h=lisse(c/.3);this.valise.rotation.z=.18*h;this.cal.scale.setScalar(Math.max(.001,1-lisse((c-.2)/.45)))}else{this.valise.rotation.z=0;this.cal.scale.setScalar(1)}}
     if(this.i===2){const marche=this.ch===0;if(marche&&c>.35)this.vit+=(5.5-this.vit)*(1-Math.exp(-dt*4));this.rot+=this.vit*dt;const bloque=marche&&c>.35?0:(T%1.3<.32?Math.sin(T*70)*.035:0);P['machine-grand'].rotation.z=this.rot+bloque;P['machine-petit'].rotation.z=this.a0-1.5*(this.rot+bloque*.6);const k=P['machine-cle'];k.scale.setScalar(.72);k.position.set(.72,-.55,.3);k.rotation.z=-.7+(marche?-.9*Math.sin(b01(c/.4)*Math.PI):0);part=this.ch<0?0:marche?(c-1.25)/.6:(c-.25)/.7}
     if(part>0){part=b01(part);if(fen){const u=part*part*(1.6-.6*part),k=1-u;this.A.copy(this.pos);if(u<.6){const q=u/.6;this.pos.lerpVectors(this.A,this.fen,q);this.pos.y+=Math.sin(q*Math.PI)*.8}else this.pos.lerpVectors(this.fen,this.loin,(u-.6)/.4);rz+=-.5*lisse(part*2);ry+=.5*part;ech*=.5+.5*k}else{const u=part*part;this.pos.lerp(this.dep,u);this.pos.y+=Math.sin(u*Math.PI)*.6;ech*=1-u*.97;ry+=u*5}if(part>=1)g.visible=false}
