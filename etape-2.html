@@ -232,8 +232,7 @@ function decider(un,i){const D=DECISIONS[i];if(i===0)Son.accord(0);
 const TASSE='<svg id="tasse" viewBox="0 0 400 420" aria-hidden="true"><path class="v" d="M130 170c-26-30 26-54 0-88s22-46 4-74"/><path class="v" d="M190 170c-26-30 26-54 0-88s22-46 4-74"/><path class="v" d="M250 170c-26-30 26-54 0-88s22-46 4-74"/><path d="M302 232h22a44 44 0 0 1 0 88h-34" fill="none" stroke="#0B0D12" stroke-width="22"/><path d="M66 200h248v66c0 72-46 116-124 116S66 338 66 266z" fill="#0B0D12"/><ellipse cx="190" cy="202" rx="124" ry="20" fill="#0B0D12"/><ellipse cx="190" cy="202" rx="106" ry="12" fill="#6B3F22"/><rect x="40" y="392" width="300" height="14" rx="7" fill="#2349FF"/></svg>';
 function cafe(){Son.cafe();document.title='Bon café.';const g=el('div',{className:'entre'},el('h2',{textContent:'C’est tout. Bon café.'})),f=el('section',{id:'final'},g);f.insertAdjacentHTML('beforeend',TASSE);$('jour').replaceChildren(f);
   plus(3600,()=>{const n=el('div',{className:'entre'},el('h2',{className:'q',textContent:'Et si vos matins ressemblaient à ça ?'}),
-    el('div',{className:'ac'},el('a',{href:'https://axem-ia.fr',target:'_blank',rel:'noopener',textContent:'Parler à AXEM IA'}),el('button',{textContent:'Revivre ce lundi',onclick:demarrer})),
-    el('small',{textContent:'Histoire fictive, créée par Viany Tchemou avec l’IA, pour l’épreuve d’AXEM IA.'}));g.replaceWith(n)})}
+    el('div',{className:'ac'},el('a',{href:'https://axem-ia.fr',target:'_blank',rel:'noopener',textContent:'Parler à AXEM IA'}),el('button',{textContent:'Revivre ce lundi',onclick:demarrer})));g.replaceWith(n)})}
 
 let avant=performance.now(),T=0;
 function image(now){const reel=Math.min(.04,(now-avant)/1000);avant=now;const dt=reel*lent;T+=dt;

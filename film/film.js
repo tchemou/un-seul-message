@@ -240,8 +240,7 @@ function decider(i){const D=DECISIONS[i];if(i===0)Son.accord(0);
     plus(1.3,()=>{if(i<2)return decider(i+1);P.classList.add('parti');plus(.6,()=>{P.hidden=true;P.classList.remove('parti');cafe()})})}]))}
 function cafe(){etat='fin';finT=0;Son.cafe();plus(2.2,()=>Son.ronron(9,.22));document.title='Bon café.';B.className='matin fin';const f=$('fin');f.hidden=false;f.replaceChildren(el('div',{className:'entre'},el('h2',{textContent:'C’est tout. Bon café.'})));
   plus(4,()=>f.replaceChildren(el('div',{className:'entre'},el('h2',{className:'q',textContent:'Et si vos matins ressemblaient à ça ?'}),
-    el('div',{className:'ac'},el('a',{href:'https://axem-ia.fr',target:'_blank',rel:'noopener',textContent:'Parler à AXEM IA'}),el('button',{textContent:'Revivre ce lundi',onclick:demarrer})),
-    el('small',{textContent:'Histoire fictive, créée par Viany Tchemou avec l’IA, pour l’épreuve d’AXEM IA.'}))))}
+    el('div',{className:'ac'},el('a',{href:'https://axem-ia.fr',target:'_blank',rel:'noopener',textContent:'Parler à AXEM IA'}),el('button',{textContent:'Revivre ce lundi',onclick:demarrer})))))}
 
 /* ---------- Regard : souris, doigt ou inclinaison du téléphone ---------- */
 let rx=0,ry=0,sx=0,sy=0,zoom=1,lx=0,ly=0,ref=null,versTasse=0;
