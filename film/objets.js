@@ -1,6 +1,6 @@
 /* Les objets des trois décisions : ils sortent du téléphone, attendent, puis réagissent au choix. */
-import * as THREE from 'three';
-import {matieres,poserUV} from './matieres.js?v=21';
+import * as THREE from './vendor/three.module.js';
+import {matieres,poserUV} from './matieres.js?v=22';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),b01=v=>Math.max(0,Math.min(1,v)),lisse=u=>{u=b01(u);return u*u*(3-2*u)},ressort=u=>u<=0?0:u>=1?1:1-Math.pow(2,-9*u)*Math.cos(u*13);
 const COUL={bleu:0x2349ff,bleuclair:0x6b88ff,creme:0xfaf6ea,encre:0x14171f,roux:0xe8893f,gris:0xc4bca8};
 export class Objets{

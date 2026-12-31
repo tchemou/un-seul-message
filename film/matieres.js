@@ -1,5 +1,5 @@
 /* Matières des objets : papier, coque laquée, acier, cuir. Tout est dessiné ou calculé ici. */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 const toile=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
 const grain=(fin,rayures)=>{const t=toile(256,256,(g,w,h)=>{const d=g.createImageData(w,h);for(let y=0;y<h;y++){let l=0;for(let x=0;x<w;x++){l=rayures?l*.94+(Math.random()-.5)*26:(Math.random()-.5)*fin;const v=128+l,i=(y*w+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}}g.putImageData(d,0,0)});t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
 const F='Fraunces,Georgia,serif',S='"Instrument Sans",sans-serif',E='#14171f',B='#2349ff',C='#fffdf6';

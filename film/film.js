@@ -1,8 +1,8 @@
 /* « Un seul message » : le film. Repère : 1 unité = 10 cm, Y vers le haut, la caméra regarde vers -Z. */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import RAPIER from './vendor/rapier.mjs';
 import {MSG} from './messages.js';
-import {Objets} from './objets.js?v=21';
+import {Objets} from './objets.js?v=22';
 import {Son} from './son.js?v=11';
 
 const $=i=>document.getElementById(i),B=document.body,V=(x,y,z)=>new THREE.Vector3(x,y,z);

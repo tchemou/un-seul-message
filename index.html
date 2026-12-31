@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="modulepreload" href="film/film.js?v=21">
+<link rel="modulepreload" href="film/film.js?v=22">
 <link rel="modulepreload" href="film/vendor/three.module.js">
 <link rel="modulepreload" href="film/vendor/three.core.js">
 <link rel="modulepreload" href="film/vendor/rapier.mjs">
 <link rel="modulepreload" href="film/messages.js">
-<link rel="modulepreload" href="film/objets.js?v=21">
+<link rel="modulepreload" href="film/objets.js?v=22">
 <link rel="modulepreload" href="film/son.js?v=11">
 <link rel="preload" as="fetch" crossorigin href="film/chambre.glb">
 <style>
@@ -84,7 +84,6 @@ body.jeu #titre{transition:opacity .7s 2.3s,visibility 0s 3s}.jeu #go{opacity:0;
 @media(max-height:480px) and (min-aspect-ratio:1/1){#panneau{top:10px;translate:none;padding:16px 22px}#panneau h2{font-size:1.75rem}#panneau p{min-height:0}.ch{margin-top:.8rem}.ch button{min-height:48px;padding:.6rem 1rem}#fin{padding-block:14px}#fin h2.q{font-size:1.9rem}.ac{margin:14px 0 8px;flex-wrap:nowrap;gap:8px}.ac>*{font-size:.95rem;padding:.8rem 1.05rem;white-space:nowrap}.sig{gap:16px}.sig img{height:22px}}
 @media(prefers-reduced-motion:reduce){.mo,.sonne #go,.jeu #indice.la,.calme #mot,.entre>*,#panneau,#fin{animation:none}}
 </style>
-<script type="importmap">{"imports":{"three":"./film/vendor/three.module.js"}}</script>
 </head>
 <body class="charge">
 <canvas id="toile" aria-label="Une chambre à Paris, un lundi matin. Un téléphone est posé sur la table de nuit, un chat roux regarde par la fenêtre."></canvas>
@@ -98,6 +97,6 @@ body.jeu #titre{transition:opacity .7s 2.3s,visibility 0s 3s}.jeu #go{opacity:0;
 </main>
 <button id="son">Couper le son</button>
 <noscript><meta http-equiv="refresh" content="0;url=etape-2.html"></noscript>
-<script type="module" src="film/film.js?v=21"></script>
+<script type="module" src="film/film.js?v=22"></script>
 </body>
 </html>
