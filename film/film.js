@@ -34,18 +34,18 @@ function matiere(rideau){return new THREE.ShaderMaterial({side:THREE.DoubleSide,
     float h=clamp((14.-p.y)/18.,0.,1.);p.z+=(sin(uT*.8+p.x*.9)+.5*sin(uT*1.7+p.x*2.1+p.y*.3))*.22*h*uBrise;
   #endif
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform sampler2D a,l,t,m;uniform vec4 w,e;varying vec4 vB;
+  fragmentShader:`uniform sampler2D a,l,t,m;uniform vec4 w,e;uniform float uT;varying vec4 vB;
   vec3 d(sampler2D s,vec2 u,float k){return pow(texture2D(s,u).rgb,vec3(2.2))*k;}
   void main(){vec2 u=vB.xy/vB.w*.5+.5;vec4 k=w*e;
   gl_FragColor=vec4(d(a,u,k.x)+d(l,u,k.y)+d(t,u,k.z)+d(m,u,k.w),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   vec3 q=clamp(gl_FragColor.rgb,0.,1.);q=mix(q,q*q*(3.-2.*q),mix(.12,.42,min(w.w,1.)));q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,1.16);gl_FragColor.rgb=q;
-  gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;}`})}
+  gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453+uT*7.)-.5)*2.6/255.;}`})}
 const mFond=matiere(false),mRideau=matiere(true),mObj=matiere(false);
 const charge=new THREE.TextureLoader(),cache={};
 async function habiller(f){
-  cache[f]??=Promise.all(['fond','obj'].flatMap(q=>['aube','lampe','tel','matin'].map(async c=>{const x=await charge.loadAsync(ici(`lumieres/${f}-${q}-${c}.webp`));x.colorSpace=THREE.NoColorSpace;x.generateMipmaps=false;x.minFilter=THREE.LinearFilter;return x})));
+  cache[f]??=Promise.all(['fond','obj'].flatMap(q=>['aube','lampe','tel','matin'].map(async c=>{const x=await charge.loadAsync(ici(`lumieres/${f}-${q}-${c}.jpg`));x.colorSpace=THREE.NoColorSpace;x.generateMipmaps=false;x.minFilter=THREE.LinearFilter;return x})));
   const tx=await cache[f];if(f!==format)return;
   const met=(M,q,i)=>{['a','l','t','m'].forEach((n,k)=>M.uniforms[n].value=tx[i+k]);M.uniforms.e.value.set(...['aube','lampe','tel','matin'].map(c=>ECH[`${f}-${q}-${c}`]))};
   met(mFond,'fond',0);met(mRideau,'fond',0);met(mObj,'obj',4);
@@ -53,7 +53,7 @@ async function habiller(f){
 let P0=V(0,0,0),C0=V(0,0,0),fovBase=41;
 function taille(){const W=innerWidth,H=innerHeight,r=W/H;rendu.setPixelRatio(dpr);rendu.setSize(W,H,false);cam.aspect=r;
   const f=r>=1?'paysage':'portrait',C=CAM[f],hx=Math.tan(C.fov/2*Math.PI/180)*C.aspect*.9;
-  fovBase=Math.min(C.fov-(f==='paysage'?6:10),2*Math.atan(hx/r)*180/Math.PI);
+  fovBase=Math.min(C.fov-(f==='paysage'?6:10),2*Math.atan(hx/r)*180/Math.PI);cam.updateProjectionMatrix();
   if(f!==format){format=f;return habiller(f)}}
 
 /* petit lecteur du fichier de formes */
@@ -120,6 +120,39 @@ function monter(){
   poussiere=new THREE.Points(pg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT,f:{value:0},s:{value:1}},vertexShader:'attribute float ph;uniform float uT,s;varying float k;void main(){vec3 p=position+vec3(sin(uT*.21+ph),sin(uT*.17+ph*2.),cos(uT*.19+ph))*.6;vec4 q=modelViewMatrix*vec4(p,1.);k=.5+.5*sin(uT*.9+ph*5.);gl_PointSize=s*34./-q.z;gl_Position=projectionMatrix*q;}',
     fragmentShader:'uniform float f;varying float k;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.86,.6,smoothstep(.5,0.,d)*k*f);}'}));poussiere.frustumCulled=false;poussiere.renderOrder=7;scene.add(poussiere)}
 
+/* ---------- Le chat : des images rendues par Blender (poils compris), une par lumière, rééclairées en direct ---------- */
+const chat={assis:null,dort:null,tete:6,vers:6,queue:0,saut:0,caresse:0,coup:0};
+async function monterChat(){
+  const J=await(await fetch(ici('chat/chat.json'))).json(),K={aube:1.8/4,lampe:1.7/2,tel:1/8,matin:2**1.5};
+  const lire=async(n,c)=>{const x=await charge.loadAsync(ici(`chat/${n}-${c}.webp`));x.colorSpace=THREE.NoColorSpace;x.generateMipmaps=false;x.minFilter=THREE.LinearFilter;return x};
+  const vide=new THREE.DataTexture(new Uint8Array(4),1,1);vide.needsUpdate=true;
+  const piece=async(n,vue,prof,ordre)=>{const j=J[n],v=J[vue],d=V(v.dir[0],v.dir[2],-v.dir[1]),L=(prof-CAM.pos[1])/v.dir[1],h=L*Math.tan(v.champ/2*Math.PI/180),[x0,y0,x1,y1]=j.cadre;
+    const lums=vue==='assis'?['aube','lampe']:['aube','lampe','tel','matin'],tx=await Promise.all(lums.map(c=>lire(n,c)));
+    const g=new THREE.PlaneGeometry(1,1,1,12);g.translate(.5,.5,0);g.scale((x1-x0)*h,(y1-y0)*h,1);g.translate(x0*h,y0*h,0);
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{w:poids,k:{value:new THREE.Vector4(K.aube,K.lampe,K.tel,K.matin)},a:{value:tx[0]},l:{value:tx[1]},t:{value:tx[2]||vide},m:{value:tx[3]||vide},g:{value:new THREE.Vector2(j.col,j.lig)},n:{value:j.n},f:{value:0},bas:{value:y0*h},souffle:{value:0},fondu:{value:1}},
+      vertexShader:'uniform float bas,souffle;varying vec2 v;void main(){v=uv;vec3 p=position;p.y=bas+(p.y-bas)*(1.+souffle);p.x*=1.+souffle*.35*uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+      fragmentShader:`uniform sampler2D a,l,t,m;uniform vec4 w,k;uniform vec2 g;uniform float n,f,fondu;varying vec2 v;
+      vec3 li(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+      vec4 lu(float i){i=mod(i,n);vec2 u=vec2(mod(i,g.x)+clamp(v.x,.004,.996),g.y-1.-floor(i/g.x)+clamp(v.y,.004,.996))/g;vec4 A=texture2D(a,u);return vec4(li(A.rgb)*w.x*k.x+li(texture2D(l,u).rgb)*w.y*k.y+li(texture2D(t,u).rgb)*w.z*k.z+li(texture2D(m,u).rgb)*w.w*k.w,A.a);}
+      void main(){vec4 A=lu(floor(f)),C=lu(floor(f)+1.);float q0=smoothstep(.25,.75,fract(f));vec4 c=mix(vec4(A.rgb*A.a,A.a),vec4(C.rgb*C.a,C.a),q0);if(c.a<.01)discard;
+      gl_FragColor=vec4(c.rgb/c.a,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      vec3 q=clamp(gl_FragColor.rgb,0.,1.);q=mix(q,q*q*(3.-2.*q),mix(.12,.42,min(w.w,1.)));q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,1.16);gl_FragColor=vec4(q,c.a*fondu);}`});
+    const o=new THREE.Mesh(g,m);o.position.copy(P0).addScaledVector(d,L);const c=new THREE.PerspectiveCamera();c.position.copy(P0);c.lookAt(o.position);o.quaternion.copy(c.quaternion);o.renderOrder=6+ordre*.1;o.userData.y=o.position.y;o.frustumCulled=false;scene.add(o);return o};
+  const[c,t,q,d]=await Promise.all([piece('corps','assis',10.5,0),piece('tete','assis',10.5,1),piece('queue','assis',10.5,2),piece('dort','couche',.3,0)]);
+  chat.assis=[c,t,q];chat.dort=d;d.visible=false}
+function animerChat(dt){if(!chat.dort)return;const nuit=etat==='titre'||etat==='jeu'||etat==='calme';chat.assis.forEach(o=>o.visible=nuit);chat.dort.visible=!nuit;
+  if(nuit){const pluie=etat==='jeu';let v=6-5*borne(sx*1.25,-1,1);if(etat==='titre'&&Math.abs(sx)<.08)v=6+4.5*Math.sin(T*.35)*lisse(Math.sin(T*.7)*2);
+    if(pluie){const c=cartes[cartes.length-1];if(c&&cartes.length%3===0)chat.vers=6-Math.sign(c.b.translation().x+1.35)*ha(3.5,5.9);if(lampe.tombe&&lampe.age<1.6)chat.vers=.15;v=chat.vers}
+    chat.tete+=(borne(v,0,11.99)-chat.tete)*(1-Math.exp(-dt*(pluie?9:3)));chat.queue=(chat.queue+dt*(pluie?mix(5,15,borne(t/12)):3.4))%12;chat.saut=Math.max(0,chat.saut-dt/.42);
+    const h=DOUX?0:Math.sin(chat.saut*Math.PI)*.75,b=.008*Math.sin(T*2.1);chat.assis[1].material.uniforms.f.value=chat.tete;chat.assis[2].material.uniforms.f.value=chat.queue;
+    chat.assis.forEach((o,i)=>{o.position.y=o.userData.y+h+(i===1?b*2.4:0);if(i===0)o.material.uniforms.souffle.value=b+(chat.saut>0?.12*Math.sin(chat.saut*Math.PI):0)})}
+  else{chat.caresse=Math.max(0,chat.caresse-dt/2.5);chat.dort.material.uniforms.souffle.value=.022*Math.sin(T*1.7)*(1+.3*chat.caresse)+.004*Math.sin(T*150)*chat.caresse}}
+const surChat=e=>{if(!chat.dort?.visible||!(etat==='matin'||etat==='fin')||e.target.closest?.('button,a,#panneau'))return false;P2.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);rayon.setFromCamera(P2,cam);return rayon.intersectObject(chat.dort).length>0};
+addEventListener('pointerdown',e=>{if(surChat(e)){chat.caresse=1;Son.ronron(3.6,.5);navigator.vibrate?.([30,30,30,30,30,30,30,30,30])}});
+addEventListener('pointermove',e=>{B.style.cursor=surChat(e)?'grab':''});
+
 /* ---------- Physique ---------- */
 const R=RAPIER;
 function creerMonde(){monde?.free();file?.free();monde=new R.World({x:0,y:-42,z:0});file=new R.EventQueue(true);cartes=[];tas.count=0;
@@ -161,7 +194,7 @@ function demarrer(){if(!pret)return;tour++;attente=[];if(Son.a){Son.out.disconne
   if(MOBILE&&typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});
   creerMonde();bande=[];prevus=0;acBande=0;t=0;ruee=0;lent=1;cafeNiv=cafeBut=0;tj=0;phase='pluie';etat='jeu';un3d.visible=false;B.className='jeu';$('mot').textContent='';$('trier').tabIndex=-1;$('panneau').replaceChildren();$('fin').replaceChildren();$('fin').hidden=$('panneau').hidden=true;ecran('jeu',0)}
 $('go').onclick=demarrer;
-function tomberLampe(){lampe.tombe=true;lampe.b.setBodyType(R.RigidBodyType.Dynamic,true);lampe.b.applyImpulse({x:2.6*lampe.b.mass(),y:1.5*lampe.b.mass(),z:2*lampe.b.mass()},true);lampe.b.setAngvel({x:2.2,y:.6,z:-4.4},true);Son.choc(.5,1.6);secousse=1}
+function tomberLampe(){lampe.tombe=true;lampe.b.setBodyType(R.RigidBodyType.Dynamic,true);lampe.b.applyImpulse({x:2.6*lampe.b.mass(),y:1.5*lampe.b.mass(),z:2*lampe.b.mass()},true);lampe.b.setAngvel({x:2.2,y:.6,z:-4.4},true);Son.choc(.5,1.6);secousse=1;chat.saut=1}
 function viser(){ /* pendant la ruée, chaque message rejoint une place dans l'air, autour de la caméra */
   const h=Math.tan(cam.fov/2*Math.PI/180),n=cartes.length,g=.618034;
   cartes.forEach((c,i)=>{const u=(i*g)%1,v=(i*g*g*1.7+.13)%1;let X=(u*2-1)*1.12,Y=(v*2-1)*1.1;const pres=i%14===0,d=pres?ha(4,5):mix(5.4,14,Math.pow((i*.7548)%1,.62));
@@ -205,7 +238,7 @@ function page(qui,ou,h,p,ch){const z=el('div',{className:'ch'});let pris=false;c
 function decider(i){const D=DECISIONS[i];if(i===0)Son.accord(0);
   page('Votre assistant',`${i+1} sur 3`,D.q,D.p,D.c.map((t,k)=>[t,()=>{Son.accord(i);cafeBut=(i+1)/3;const P=$('panneau');P.querySelector('p').textContent=D.r[k];P.querySelector('.ch').style.visibility='hidden';
     plus(1.3,()=>{if(i<2)return decider(i+1);P.classList.add('parti');plus(.6,()=>{P.hidden=true;P.classList.remove('parti');cafe()})})}]))}
-function cafe(){etat='fin';finT=0;Son.cafe();document.title='Bon café.';B.className='matin fin';const f=$('fin');f.hidden=false;f.replaceChildren(el('div',{className:'entre'},el('h2',{textContent:'C’est tout. Bon café.'})));
+function cafe(){etat='fin';finT=0;Son.cafe();plus(2.2,()=>Son.ronron(9,.22));document.title='Bon café.';B.className='matin fin';const f=$('fin');f.hidden=false;f.replaceChildren(el('div',{className:'entre'},el('h2',{textContent:'C’est tout. Bon café.'})));
   plus(4,()=>f.replaceChildren(el('div',{className:'entre'},el('h2',{className:'q',textContent:'Et si vos matins ressemblaient à ça ?'}),
     el('div',{className:'ac'},el('a',{href:'https://axem-ia.fr',target:'_blank',rel:'noopener',textContent:'Parler à AXEM IA'}),el('button',{textContent:'Revivre ce lundi',onclick:demarrer})),
     el('small',{textContent:'Histoire fictive, créée par Viany Tchemou avec l’IA, pour l’épreuve d’AXEM IA.'}))))}
@@ -251,7 +284,7 @@ function pas(dt){T+=dt;uT.value=T;
   poussiere.material.uniforms.f.value=.42*j;poussiere.visible=j>0;poussiere.material.uniforms.s.value=innerHeight*dpr/800;
   if(vol>=0){vol+=dt/1.6;const u=lisse(vol);const mob=innerWidth/innerHeight<1;{const W=innerWidth,l=Math.min(500,W-32),d=borne(W*.06,20,110);A.set(mob?0:1-2*(d+l/2)/W,mob?-.42:0,.5)}A.unproject(cam).sub(cam.position).normalize().multiplyScalar(4.2).add(cam.position);
     un3d.position.lerpVectors(PT,A,u);un3d.position.y+=Math.sin(u*Math.PI)*1.1;Q.setFromEuler(new THREE.Euler(-1.5,0,-.16));un3d.quaternion.copy(Q).slerp(cam.quaternion,lisse(vol*1.15));if(!DOUX)un3d.rotateY(Math.PI*2*lisse(vol));un3d.scale.setScalar(mix(.35,.95,u));un3d.material.opacity=1-lisse((vol-1.02)/.14);if(vol>1.2){vol=-1;un3d.visible=false}}
-  filmer(dt)}
+  animerChat(dt);filmer(dt)}
 
 /* ---------- Boucle et qualité automatique ---------- */
 let avant=0,moy=16,nb=0;
@@ -265,8 +298,8 @@ addEventListener('visibilitychange',()=>{if(Son.a&&etat!=='titre')document.hidde
   const polices=Promise.race([Promise.all(['800 60px Fraunces','500 30px "Instrument Sans"','600 30px "Instrument Sans"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
   [CAM,ECH,G]=await Promise.all([j('camera.json'),j('lumieres/echelles.json'),formes(),R.init(),polices]);
   P0=V(CAM.pos[0],CAM.pos[2],-CAM.pos[1]);C0=V(CAM.cible[0],CAM.cible[2],-CAM.cible[1]);
-  monter();creerMonde();ecran('reveil');const L=[lampe.c.x,lampe.c.y,lampe.c.z,0,0,0,1];placerLampe(L,L,0);await taille();addEventListener('resize',taille);
+  monter();creerMonde();ecran('reveil');const L=[lampe.c.x,lampe.c.y,lampe.c.z,0,0,0,1];placerLampe(L,L,0);await Promise.all([taille(),monterChat()]);addEventListener('resize',taille);
   filmer(1);await rendu.compileAsync(scene,cam);pret=true;$('go').disabled=false;$('go').textContent='Éteindre le réveil';B.className='titre';
-  if(TEST||location.search.includes('mesure'))window.film={pas,rendre:()=>rendu.render(scene,cam),avance(s,d=1/60){for(let k=0;k<s/d;k++)pas(d);rendu.render(scene,cam);return this.etat()},etat:()=>({etat,phase,t:+t.toFixed(2),n:cartes.length,dpr,moy:+moy.toFixed(1),bande:bande.length,format,lampe:lampe.tombe}),scene,cam,demarrer,rendu,poids,lum,Son};
+  if(TEST||location.search.includes('mesure'))window.film={pas,rendre:()=>rendu.render(scene,cam),avance(s,d=1/60){for(let k=0;k<s/d;k++)pas(d);rendu.render(scene,cam);return this.etat()},etat:()=>({etat,phase,t:+t.toFixed(2),n:cartes.length,dpr,moy:+moy.toFixed(1),bande:bande.length,format,lampe:lampe.tombe}),scene,cam,demarrer,rendu,poids,lum,Son,chat};
   if(!TEST)requestAnimationFrame(n=>{avant=n;boucle(n)});else rendu.render(scene,cam)
 })().catch(e=>{console.error(e);if(!TEST)location.replace('etape-2.html')});
